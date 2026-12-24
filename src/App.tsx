@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { Megaphone, X } from 'lucide-react';
 import { BrowseView } from './components/BrowseView';
 import { DiscoverView } from './components/DiscoverView';
@@ -291,6 +292,7 @@ export default function App() {
           <AppShell />
         </CatalogProvider>
       </AppStateProvider>
+      <Analytics />
     </ErrorBoundary>
   );
 }
