@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --animex-canvas: #F5F3FF;
+    --animex-surface: #FFFFFF;
+    --animex-surface-elevated: #EDE9FE;
+    --animex-border: rgba(109, 40, 217, 0.14);
+    --animex-text: #1E1B4B;
+    --animex-text-muted: #5B5478;
+    --animex-accent: #7C3AED;
+    --animex-accent-bright: #9333EA;
+  }
+
+  .dark {
+    --animex-canvas: #08070F;
+    --animex-surface: #111022;
+    --animex-surface-elevated: #191733;
+    --animex-border: rgba(168, 85, 247, 0.16);
+    --animex-text: #F5F3FF;
+    --animex-text-muted: #A19BB8;
+    --animex-accent: #7C3AED;
+    --animex-accent-bright: #A855F7;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--animex-canvas);
+    color: var(--animex-text);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--animex-canvas);
+    color: var(--animex-text);
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.animex-gradient-btn {
+  background: linear-gradient(135deg, #7C3AED 0%, #9333EA 55%, #A855F7 100%);
+  box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
+}
+
+.animex-gradient-btn:hover {
+  background: linear-gradient(135deg, #8B5CF6 0%, #A855F7 55%, #C084FC 100%);
+  box-shadow: 0 6px 22px rgba(147, 51, 234, 0.45);
+}
+
+.animex-title-gradient {
+  background: linear-gradient(90deg, #C084FC 0%, #A855F7 45%, #7C3AED 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.animex-section-notch {
+  display: inline-block;
+  width: 4px;
+  height: 20px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #C084FC 0%, #7C3AED 100%);
+  flex-shrink: 0;
+}
+
+/* Subtle horizontal shelf scrollbar */
+.shelf-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.shelf-scroll::-webkit-scrollbar-track {
+  background: rgba(168, 85, 247, 0.05);
+}
+
+.shelf-scroll::-webkit-scrollbar-thumb {
+  background: rgba(168, 85, 247, 0.22);
+  border-radius: 3px;
+}
+
+.shelf-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 85, 247, 0.7);
+}

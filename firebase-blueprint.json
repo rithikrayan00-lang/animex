@@ -1,0 +1,254 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account preferences and profile configuration.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "avatarKey": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "preferredAudio": { "type": "string", "enum": ["sub", "dub"] },
+        "preferredSubtitle": { "type": "string", "enum": ["en", "es", "ja-romaji", "off"] },
+        "autoplayNext": { "type": "boolean" },
+        "autoSkipIntro": { "type": "boolean" },
+        "matureContent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "avatarKey", "preferredAudio", "preferredSubtitle", "autoplayNext", "autoSkipIntro", "matureContent", "createdAt", "updatedAt"]
+    },
+    "WatchlistEntry": {
+      "title": "WatchlistEntry",
+      "description": "An anime series saved to a user's Crunchylist with watch status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "animeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["watching", "plan", "completed", "on_hold"] },
+        "isFavorite": { "type": "boolean" },
+        "addedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "animeId", "status", "isFavorite", "addedAt", "updatedAt"]
+    },
+    "CustomList": {
+      "title": "CustomList",
+      "description": "A user-created custom collection of anime titles.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "animeIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "description", "animeIds", "createdAt", "updatedAt"]
+    },
+    "EpisodeProgress": {
+      "title": "EpisodeProgress",
+      "description": "Playback timestamp and completion state for an episode.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "animeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "episodeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seasonNumber": { "type": "integer" },
+        "episodeNumber": { "type": "integer" },
+        "progressSeconds": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "animeId", "episodeId", "seasonNumber", "episodeNumber", "progressSeconds", "durationSeconds", "completed", "updatedAt"]
+    },
+    "SimulcastReminder": {
+      "title": "SimulcastReminder",
+      "description": "User reminder subscription for an airing simulcast anime.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "animeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "animeId", "createdAt"]
+    },
+    "EpisodeComment": {
+      "title": "EpisodeComment",
+      "description": "Community comment posted on an anime episode.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "authorAvatar": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "animeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "episodeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "body": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "isSpoiler": { "type": "boolean" },
+        "timestampSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorAvatar", "animeId", "episodeId", "body", "isSpoiler", "timestampSec", "createdAt", "updatedAt"]
+    },
+    "CommentLike": {
+      "title": "CommentLike",
+      "description": "Upvote on a community episode comment.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "commentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "commentId", "createdAt"]
+    },
+    "AnimeRating": {
+      "title": "AnimeRating",
+      "description": "User star rating and optional short review for an anime series.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "animeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "score": { "type": "integer" },
+        "review": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "animeId", "score", "review", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Animex Studio administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "addedBy", "createdAt", "updatedAt"]
+    },
+    "StudioBanner": {
+      "title": "StudioBanner",
+      "description": "Admin-published sitewide announcement banner for Animex.",
+      "type": "object",
+      "properties": {
+        "configId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "message": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configId", "title", "message", "active", "updatedBy", "updatedAt"]
+    },
+    "StudioCatalogOverride": {
+      "title": "StudioCatalogOverride",
+      "description": "Admin-managed spotlight, visibility, and official stream pin overrides for an anime.",
+      "type": "object",
+      "properties": {
+        "animeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "posterUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "bannerUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "hidden": { "type": "boolean" },
+        "studioNote": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "officialStreamSite": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "officialStreamUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["animeId", "title", "posterUrl", "bannerUrl", "featured", "hidden", "studioNote", "officialStreamSite", "officialStreamUrl", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "StudioEpisodeSource": {
+      "title": "StudioEpisodeSource",
+      "description": "Admin-imported Telegram Bot API source video metadata mapped to an anime episode.",
+      "type": "object",
+      "properties": {
+        "sourceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "animeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "animeTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "episodeId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seasonNumber": { "type": "integer" },
+        "episodeNumber": { "type": "integer" },
+        "episodeTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "provider": { "type": "string", "enum": ["telegram"] },
+        "telegramFileId": { "type": "string", "minLength": 10, "maxLength": 220, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "telegramFileUniqueId": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "telegramChatTitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "telegramMessageId": { "type": "integer" },
+        "fileName": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fileSizeBytes": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "thumbnailFileId": { "type": "string", "minLength": 0, "maxLength": 220 },
+        "importedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sourceId", "animeId", "animeTitle", "episodeId", "seasonNumber", "episodeNumber",
+        "episodeTitle", "provider", "telegramFileId", "telegramFileUniqueId", "telegramChatTitle",
+        "telegramMessageId", "fileName", "mimeType", "fileSizeBytes", "durationSeconds",
+        "thumbnailFileId", "importedBy", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and playback settings isolated per owner UID."
+    },
+    "/users/{userId}/watchlist/{animeId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "User's saved watchlist entries and favorites."
+    },
+    "/users/{userId}/customLists/{listId}": {
+      "schema": { "$ref": "#/entities/CustomList" },
+      "description": "User's custom named anime collections."
+    },
+    "/users/{userId}/progress/{episodeKey}": {
+      "schema": { "$ref": "#/entities/EpisodeProgress" },
+      "description": "User's episode watch history and resume timestamps."
+    },
+    "/users/{userId}/reminders/{animeId}": {
+      "schema": { "$ref": "#/entities/SimulcastReminder" },
+      "description": "User's simulcast release reminders."
+    },
+    "/animeComments/{commentId}": {
+      "schema": { "$ref": "#/entities/EpisodeComment" },
+      "description": "Public episode discussion comments authored by verified users."
+    },
+    "/animeComments/{commentId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/CommentLike" },
+      "description": "Per-user upvotes on episode comments."
+    },
+    "/animeRatings/{ratingId}": {
+      "schema": { "$ref": "#/entities/AnimeRating" },
+      "description": "Community star ratings and reviews keyed by {userId}_{animeId}."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized Animex Studio administrators accessible only to admins."
+    },
+    "/studioConfig/{configId}": {
+      "schema": { "$ref": "#/entities/StudioBanner" },
+      "description": "Publicly readable studio announcement config editable only by verified admins."
+    },
+    "/studioCatalog/{animeId}": {
+      "schema": { "$ref": "#/entities/StudioCatalogOverride" },
+      "description": "Publicly readable anime curation overrides managed exclusively by verified admins."
+    },
+    "/studioEpisodeSources/{sourceId}": {
+      "schema": { "$ref": "#/entities/StudioEpisodeSource" },
+      "description": "Publicly readable episode source video mappings imported via Telegram Bot API by verified admins."
+    }
+  }
+}

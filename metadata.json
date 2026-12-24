@@ -1,0 +1,6 @@
+{
+  "name": "Akari",
+  "description": "Curated anime streaming platform with simulcasts, interactive video player, custom watchlists, episode discussions, and cloud-synced profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

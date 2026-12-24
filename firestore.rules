@@ -1,0 +1,453 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'rithikrayan00@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'avatarKey', 'preferredAudio',
+        'preferredSubtitle', 'autoplayNext', 'autoSkipIntro', 'matureContent',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'avatarKey', 'preferredAudio',
+        'preferredSubtitle', 'autoplayNext', 'autoSkipIntro', 'matureContent',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid == request.auth.uid && isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+      data.email == request.auth.token.email &&
+      data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 40 &&
+      data.preferredAudio in ['sub', 'dub'] &&
+      data.preferredSubtitle in ['en', 'es', 'ja-romaji', 'off'] &&
+      data.autoplayNext is bool &&
+      data.autoSkipIntro is bool &&
+      data.matureContent is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidWatchlistEntry(data) {
+      return data.keys().hasAll(['userId', 'animeId', 'status', 'isFavorite', 'addedAt', 'updatedAt']) &&
+      data.keys().hasOnly(['userId', 'animeId', 'status', 'isFavorite', 'addedAt', 'updatedAt']) &&
+      data.userId is string && data.userId == request.auth.uid && isValidId(data.userId) &&
+      data.animeId is string && isValidId(data.animeId) && data.animeId.size() <= 64 &&
+      data.status in ['watching', 'plan', 'completed', 'on_hold'] &&
+      data.isFavorite is bool &&
+      data.addedAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCustomList(data) {
+      return data.keys().hasAll(['userId', 'name', 'description', 'animeIds', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['userId', 'name', 'description', 'animeIds', 'createdAt', 'updatedAt']) &&
+      data.userId is string && data.userId == request.auth.uid && isValidId(data.userId) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+      data.description is string && data.description.size() <= 200 &&
+      data.animeIds is list && data.animeIds.size() <= 50 &&
+      (data.animeIds.size() == 0 || (data.animeIds[0] is string && data.animeIds[0].size() <= 64)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidEpisodeProgress(data) {
+      return data.keys().hasAll([
+        'userId', 'animeId', 'episodeId', 'seasonNumber', 'episodeNumber',
+        'progressSeconds', 'durationSeconds', 'completed', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'userId', 'animeId', 'episodeId', 'seasonNumber', 'episodeNumber',
+        'progressSeconds', 'durationSeconds', 'completed', 'updatedAt'
+      ]) &&
+      data.userId is string && data.userId == request.auth.uid && isValidId(data.userId) &&
+      data.animeId is string && isValidId(data.animeId) && data.animeId.size() <= 64 &&
+      data.episodeId is string && isValidId(data.episodeId) && data.episodeId.size() <= 64 &&
+      data.seasonNumber is int && data.seasonNumber >= 1 && data.seasonNumber <= 50 &&
+      data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 2000 &&
+      data.progressSeconds is number && data.progressSeconds >= 0 && data.progressSeconds <= 36000 &&
+      data.durationSeconds is number && data.durationSeconds >= 1 && data.durationSeconds <= 36000 &&
+      data.completed is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidReminder(data) {
+      return data.keys().hasAll(['userId', 'animeId', 'createdAt']) &&
+      data.keys().hasOnly(['userId', 'animeId', 'createdAt']) &&
+      data.userId is string && data.userId == request.auth.uid && isValidId(data.userId) &&
+      data.animeId is string && isValidId(data.animeId) && data.animeId.size() <= 64 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidEpisodeComment(data) {
+      return data.keys().hasAll([
+        'authorId', 'authorName', 'authorAvatar', 'animeId', 'episodeId',
+        'body', 'isSpoiler', 'timestampSec', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'authorId', 'authorName', 'authorAvatar', 'animeId', 'episodeId',
+        'body', 'isSpoiler', 'timestampSec', 'createdAt', 'updatedAt'
+      ]) &&
+      data.authorId is string && data.authorId == request.auth.uid && isValidId(data.authorId) &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50 &&
+      data.authorAvatar is string && data.authorAvatar.size() >= 1 && data.authorAvatar.size() <= 40 &&
+      data.animeId is string && isValidId(data.animeId) && data.animeId.size() <= 64 &&
+      data.episodeId is string && isValidId(data.episodeId) && data.episodeId.size() <= 64 &&
+      data.body is string && data.body.size() >= 1 && data.body.size() <= 600 &&
+      data.isSpoiler is bool &&
+      data.timestampSec is int && data.timestampSec >= 0 && data.timestampSec <= 36000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCommentLike(data, commentId) {
+      return data.keys().hasAll(['userId', 'commentId', 'createdAt']) &&
+      data.keys().hasOnly(['userId', 'commentId', 'createdAt']) &&
+      data.userId is string && data.userId == request.auth.uid && isValidId(data.userId) &&
+      data.commentId is string && data.commentId == commentId && isValidId(data.commentId) &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidAnimeRating(data, ratingId) {
+      return data.keys().hasAll(['userId', 'userName', 'animeId', 'score', 'review', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['userId', 'userName', 'animeId', 'score', 'review', 'createdAt', 'updatedAt']) &&
+      data.userId is string && data.userId == request.auth.uid && isValidId(data.userId) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 50 &&
+      data.animeId is string && isValidId(data.animeId) && data.animeId.size() <= 64 &&
+      ratingId == (request.auth.uid + '_' + data.animeId) &&
+      data.score is int && data.score >= 1 && data.score <= 5 &&
+      data.review is string && data.review.size() <= 500 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'addedBy', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'role', 'addedBy', 'createdAt', 'updatedAt']) &&
+      data.uid is string && data.uid == userId && isValidId(data.uid) &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+      data.role == 'admin' &&
+      data.addedBy is string && data.addedBy == request.auth.uid && isValidId(data.addedBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStudioBanner(data, configId) {
+      return data.keys().hasAll(['configId', 'title', 'message', 'active', 'updatedBy', 'updatedAt']) &&
+      data.keys().hasOnly(['configId', 'title', 'message', 'active', 'updatedBy', 'updatedAt']) &&
+      data.configId is string && data.configId == configId && isValidId(data.configId) && data.configId.size() <= 64 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+      data.message is string && data.message.size() <= 300 &&
+      data.active is bool &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStudioCatalogOverride(data, animeId) {
+      return data.keys().hasAll([
+        'animeId', 'title', 'posterUrl', 'bannerUrl', 'featured', 'hidden',
+        'studioNote', 'officialStreamSite', 'officialStreamUrl', 'updatedBy',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'animeId', 'title', 'posterUrl', 'bannerUrl', 'featured', 'hidden',
+        'studioNote', 'officialStreamSite', 'officialStreamUrl', 'updatedBy',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.animeId is string && data.animeId == animeId && isValidId(data.animeId) && data.animeId.size() <= 64 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+      data.posterUrl is string && data.posterUrl.size() <= 500 &&
+      data.bannerUrl is string && data.bannerUrl.size() <= 500 &&
+      data.featured is bool &&
+      data.hidden is bool &&
+      data.studioNote is string && data.studioNote.size() <= 240 &&
+      data.officialStreamSite is string && data.officialStreamSite.size() <= 60 &&
+      data.officialStreamUrl is string && data.officialStreamUrl.size() <= 500 &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStudioEpisodeSource(data, sourceId) {
+      return data.keys().hasAll([
+        'sourceId', 'animeId', 'animeTitle', 'episodeId', 'seasonNumber', 'episodeNumber',
+        'episodeTitle', 'provider', 'telegramFileId', 'telegramFileUniqueId', 'telegramChatTitle',
+        'telegramMessageId', 'fileName', 'mimeType', 'fileSizeBytes', 'durationSeconds',
+        'thumbnailFileId', 'importedBy', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'sourceId', 'animeId', 'animeTitle', 'episodeId', 'seasonNumber', 'episodeNumber',
+        'episodeTitle', 'provider', 'telegramFileId', 'telegramFileUniqueId', 'telegramChatTitle',
+        'telegramMessageId', 'fileName', 'mimeType', 'fileSizeBytes', 'durationSeconds',
+        'thumbnailFileId', 'importedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.sourceId is string && data.sourceId == sourceId && isValidId(data.sourceId) &&
+      data.animeId is string && isValidId(data.animeId) && data.animeId.size() <= 64 &&
+      data.animeTitle is string && data.animeTitle.size() >= 1 && data.animeTitle.size() <= 120 &&
+      data.episodeId is string && isValidId(data.episodeId) && data.episodeId.size() <= 64 &&
+      data.seasonNumber is int && data.seasonNumber >= 1 && data.seasonNumber <= 50 &&
+      data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 2000 &&
+      data.episodeTitle is string && data.episodeTitle.size() >= 1 && data.episodeTitle.size() <= 140 &&
+      data.provider == 'telegram' &&
+      data.telegramFileId is string && data.telegramFileId.size() >= 10 && data.telegramFileId.size() <= 220 && data.telegramFileId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.telegramFileUniqueId is string && data.telegramFileUniqueId.size() <= 120 &&
+      data.telegramChatTitle is string && data.telegramChatTitle.size() <= 120 &&
+      data.telegramMessageId is int && data.telegramMessageId >= 0 &&
+      data.fileName is string && data.fileName.size() <= 180 &&
+      data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80 &&
+      data.fileSizeBytes is int && data.fileSizeBytes >= 0 &&
+      data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 36000 &&
+      data.thumbnailFileId is string && data.thumbnailFileId.size() <= 220 &&
+      data.importedBy is string && data.importedBy == request.auth.uid && isValidId(data.importedBy) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Private User Profile & Subcollections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarKey', 'preferredAudio', 'preferredSubtitle',
+          'autoplayNext', 'autoSkipIntro', 'matureContent', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /watchlist/{animeId} {
+        allow get: if isValidId(userId) && isValidId(animeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(animeId) && isOwner(userId) &&
+          isValidWatchlistEntry(incoming()) &&
+          incoming().animeId == animeId &&
+          incoming().addedAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(animeId) && isOwner(userId) &&
+          isValidWatchlistEntry(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().animeId == existing().animeId &&
+          incoming().addedAt == existing().addedAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'isFavorite', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(animeId) && isOwner(userId);
+      }
+
+      match /customLists/{listId} {
+        allow get: if isValidId(userId) && isValidId(listId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(listId) && isOwner(userId) &&
+          isValidCustomList(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(listId) && isOwner(userId) &&
+          isValidCustomList(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'animeIds', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(listId) && isOwner(userId);
+      }
+
+      match /progress/{episodeKey} {
+        allow get: if isValidId(userId) && isValidId(episodeKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(episodeKey) && isOwner(userId) &&
+          isValidEpisodeProgress(incoming()) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(episodeKey) && isOwner(userId) &&
+          isValidEpisodeProgress(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().animeId == existing().animeId &&
+          incoming().episodeId == existing().episodeId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'seasonNumber', 'episodeNumber', 'progressSeconds', 'durationSeconds', 'completed', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(episodeKey) && isOwner(userId);
+      }
+
+      match /reminders/{animeId} {
+        allow get: if isValidId(userId) && isValidId(animeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(animeId) && isOwner(userId) &&
+          isValidReminder(incoming()) &&
+          incoming().animeId == animeId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(animeId) && isOwner(userId);
+      }
+    }
+
+    // Admin Studio Role Registry (PII protected: admins only)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId) && isAdmin() &&
+        isValidAdminUser(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin() && existing().email != 'rithikrayan00@gmail.com';
+    }
+
+    // Animex Studio Broadcast Config (Public read, Admin-only write)
+    match /studioConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create: if isValidId(configId) && configId == 'banner' && isAdmin() &&
+        isValidStudioBanner(incoming(), configId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(configId) && configId == 'banner' && isAdmin() &&
+        isValidStudioBanner(incoming(), configId) &&
+        incoming().configId == existing().configId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'active', 'updatedBy', 'updatedAt']);
+      allow delete: if isValidId(configId) && configId == 'banner' && isAdmin();
+    }
+
+    // Animex Studio Catalog Overrides (Public read, Admin-only write)
+    match /studioCatalog/{animeId} {
+      allow get: if isValidId(animeId);
+      allow list: if true;
+      allow create: if isValidId(animeId) && isAdmin() &&
+        isValidStudioCatalogOverride(incoming(), animeId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(animeId) && isAdmin() &&
+        isValidStudioCatalogOverride(incoming(), animeId) &&
+        incoming().animeId == existing().animeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'posterUrl', 'bannerUrl', 'featured', 'hidden',
+          'studioNote', 'officialStreamSite', 'officialStreamUrl', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(animeId) && isAdmin();
+    }
+
+    // Animex Studio Telegram Episode Video Sources (Public read, Admin-only write)
+    match /studioEpisodeSources/{sourceId} {
+      allow get: if isValidId(sourceId);
+      allow list: if true;
+      allow create: if isValidId(sourceId) && isAdmin() &&
+        isValidStudioEpisodeSource(incoming(), sourceId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(sourceId) && isAdmin() &&
+        isValidStudioEpisodeSource(incoming(), sourceId) &&
+        incoming().sourceId == existing().sourceId &&
+        incoming().provider == existing().provider &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'animeId', 'animeTitle', 'episodeId', 'seasonNumber', 'episodeNumber',
+          'episodeTitle', 'telegramFileId', 'telegramFileUniqueId', 'telegramChatTitle',
+          'telegramMessageId', 'fileName', 'mimeType', 'fileSizeBytes', 'durationSeconds',
+          'thumbnailFileId', 'importedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(sourceId) && isAdmin();
+    }
+
+    // Public Community Episode Comments (Admin can also moderate/delete)
+    match /animeComments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if true;
+      allow create: if isValidId(commentId) && isVerifiedUser() &&
+        isValidEpisodeComment(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(commentId) && isVerifiedUser() &&
+        isValidEpisodeComment(incoming()) &&
+        existing().authorId == request.auth.uid &&
+        incoming().authorId == existing().authorId &&
+        incoming().animeId == existing().animeId &&
+        incoming().episodeId == existing().episodeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['body', 'isSpoiler', 'updatedAt']);
+      allow delete: if isValidId(commentId) && isVerifiedUser() && (
+        existing().authorId == request.auth.uid || isAdmin()
+      );
+
+      match /likes/{userId} {
+        allow get: if isValidId(commentId) && isValidId(userId);
+        allow list: if isValidId(commentId);
+        allow create: if isValidId(commentId) && isValidId(userId) && isOwner(userId) &&
+          isValidCommentLike(incoming(), commentId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/animeComments/$(commentId));
+        allow update: if false;
+        allow delete: if isValidId(commentId) && isValidId(userId) && isOwner(userId);
+      }
+    }
+
+    // Public Community Series Ratings & Reviews (Admin can also moderate/delete)
+    match /animeRatings/{ratingId} {
+      allow get: if isValidId(ratingId);
+      allow list: if true;
+      allow create: if isValidId(ratingId) && isVerifiedUser() &&
+        isValidAnimeRating(incoming(), ratingId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(ratingId) && isVerifiedUser() &&
+        isValidAnimeRating(incoming(), ratingId) &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().animeId == existing().animeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['userName', 'score', 'review', 'updatedAt']);
+      allow delete: if isValidId(ratingId) && isVerifiedUser() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+    }
+  }
+}
